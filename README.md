@@ -1,5 +1,7 @@
 # Strategy Lab
 
+**[Try it live](https://backtesting-kyj6h9lrazbptjrlmrerxu.streamlit.app/)**, no install needed.
+
 A small Streamlit app for backtesting four trading strategies on stocks you choose. Pick your tickers, a start date and the strategy's settings, click **Run backtest**, and see how it would have done compared with simply buying and holding, and with a benchmark (the S&P 500 by default).
 
 The four strategies are deliberately different from each other, so you can see how each style behaves on the same stocks:
@@ -13,7 +15,7 @@ The four strategies are deliberately different from each other, so you can see h
 
 ## Run it yourself
 
-You'll need Python 3.9 or newer and an internet connection (prices come from Yahoo Finance).
+The [live version](https://backtesting-kyj6h9lrazbptjrlmrerxu.streamlit.app/) is the quickest way in. If you'd rather run it locally, you'll need Python 3.9 or newer and an internet connection (prices come from Yahoo Finance).
 
 ```bash
 git clone https://github.com/polinalyferenko/backtesting.git
