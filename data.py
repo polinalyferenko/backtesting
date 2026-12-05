@@ -6,7 +6,13 @@ Shared by every strategy page.
 """
 
 import pandas as pd
+import streamlit as st
 import yfinance as yf
+
+# Cache limits. Without these, every distinct (tickers, start date) combination
+# a visitor tries is kept in memory forever, and prices never refresh.
+CACHE_TTL_SECONDS = 6 * 60 * 60   # re-download after 6 hours
+CACHE_MAX_ENTRIES = 16            # evict the least recently used beyond this
 
 
 def fetch_prices(tickers, start, end=None):
@@ -39,3 +45,9 @@ def fetch_prices(tickers, start, end=None):
             df.columns = df.columns.get_level_values(0)
         data[ticker] = df
     return data
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, max_entries=CACHE_MAX_ENTRIES, show_spinner=False)
+def cached_fetch_prices(tickers: tuple, start: str):
+    """Cached wrapper used by every strategy page. `tickers` must be a tuple so it can be hashed."""
+    return fetch_prices(list(tickers), start)

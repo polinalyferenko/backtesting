@@ -9,17 +9,12 @@ tabs it shows a chart and table of what was held, and when.
 import pandas as pd
 import streamlit as st
 
-from data import fetch_prices
+from data import cached_fetch_prices
 import momentum
 from ui_common import render_metrics_table, render_equity_curve
 
 DEFAULT_TICKERS = "AAPL, MSFT, GOOGL, AMZN"
 DEFAULT_BENCHMARK = "^GSPC"
-
-
-@st.cache_data(show_spinner=False)
-def cached_fetch_prices(tickers: tuple, start: str):
-    return fetch_prices(list(tickers), start)
 
 
 def parse_tickers(raw: str):

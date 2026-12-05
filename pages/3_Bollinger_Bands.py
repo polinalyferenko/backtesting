@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from data import fetch_prices
+from data import cached_fetch_prices
 from backtest import backtest_single
 from portfolio import build_portfolio_returns
 import signals_bbands
@@ -16,11 +16,6 @@ from ui_common import render_metrics_table, render_equity_curve, buy_sell_marker
 
 DEFAULT_TICKERS = "AAPL, MSFT, GOOGL"
 DEFAULT_BENCHMARK = "^GSPC"
-
-
-@st.cache_data(show_spinner=False)
-def cached_fetch_prices(tickers: tuple, start: str):
-    return fetch_prices(list(tickers), start)
 
 
 def parse_tickers(raw: str):
