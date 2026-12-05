@@ -23,3 +23,6 @@ Thumbs.db
 
 # Environment files
 .env
+
+# Local-only notes (not for the public repo)
+AGENTS.md
