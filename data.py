@@ -5,6 +5,7 @@ Handles fetching historical price data from Yahoo Finance via yfinance.
 Shared by every strategy page.
 """
 
+import pandas as pd
 import yfinance as yf
 
 
@@ -34,7 +35,7 @@ def fetch_prices(tickers, start, end=None):
             raise ValueError(
                 f"No data returned for '{ticker}'. Check the ticker symbol or date range."
             )
-        if isinstance(df.columns, __import__("pandas").MultiIndex):
+        if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
         data[ticker] = df
     return data

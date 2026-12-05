@@ -1,38 +1,39 @@
-# Strategy Lab: a 4-strategy backtesting site
+# Strategy Lab
 
-An interactive Streamlit site that backtests four different trading
-strategies against the same kind of portfolio-performance metrics
-(CAGR, volatility, Sharpe ratio, max drawdown) and benchmarks each one
-against buy-and-hold and the S&P 500. Built to show range: two
-trend-following approaches and two mean-reversion approaches, plus one
-that rotates between tickers entirely.
+A small Streamlit app for backtesting four trading strategies on stocks you choose. Pick your tickers, a start date and the strategy's settings, click **Run backtest**, and see how it would have done compared with simply buying and holding, and with a benchmark (the S&P 500 by default).
 
-## The four strategies
+The four strategies are deliberately different from each other, so you can see how each style behaves on the same stocks:
 
-| Strategy | Style | Idea |
+| Strategy | Style | The idea |
 |---|---|---|
-| **MA Crossover** | Trend-following | Long when the short moving average is above the long moving average |
-| **RSI Mean-Reversion** | Counter-trend | Long when RSI is oversold (<30), exits once overbought (>70) |
-| **Bollinger Bands** | Volatility-based reversion | Long when price dips below the lower band, exits near the middle band |
-| **Dual Momentum Rotation** | Cross-sectional rotation | Holds only the tickers with the strongest trailing return, and only if they're beating the benchmark too |
+| **MA Crossover** | Trend-following | Be invested while the short moving average is above the long one |
+| **RSI Mean-Reversion** | Counter-trend | Buy when RSI says oversold (below 30), sell once it says overbought (above 70) |
+| **Bollinger Bands** | Volatility-based reversion | Buy when price drops below the lower band, sell once it recovers past the middle band |
+| **Dual Momentum Rotation** | Cross-sectional rotation | Hold only the strongest recent performers, and only if they're also beating the benchmark. Otherwise sit in cash |
 
-## Setup
+## Run it yourself
+
+You'll need Python 3.9 or newer and an internet connection (prices come from Yahoo Finance).
 
 ```bash
+git clone https://github.com/polinalyferenko/backtesting.git
+cd backtesting
 pip install -r requirements.txt
 streamlit run Welcome.py
 ```
 
-Requires Python 3.9+.
+That opens a welcome page with one card per strategy. Hover over a card to see how the strategy works, then click through to try it. You can also jump between strategies from the sidebar.
 
-This opens the welcome page, where four cards -- one per strategy --
-expand on hover to explain how each one works. Click a card (or use
-the sidebar) to open that strategy's page. Every page has its own
-settings form in the sidebar (tickers, benchmark, start date, and
-that strategy's parameters); nothing recalculates until you click
-**Run backtest**, so you can line up all your changes first.
+Every strategy page keeps its settings in the sidebar: tickers, benchmark, start date, plus whatever that strategy needs (window lengths, thresholds, lookback). Nothing recalculates until you click **Run backtest**, so you can adjust as many settings as you like first.
 
-## Project structure
+## What you get on each page
+
+- **A metrics table** with total return, CAGR, annualized volatility, Sharpe ratio and max drawdown for the strategy, for buy-and-hold, and for your benchmark.
+- **A growth-of-$1 chart** that puts all three on the same axes.
+- **Per-ticker charts** for the three signal-based strategies, with buy and sell markers on the price line, so you can check where and why trades happened.
+- **A holdings view** for the rotation strategy: an area chart and a table of what you'd have held after each rebalance.
+
+## How the code is organized
 
 ```
 Welcome.py                    <- entry point + welcome page (hover cards)
@@ -42,47 +43,34 @@ pages/
   3_Bollinger_Bands.py
   4_Dual_Momentum_Rotation.py
 data.py                       <- fetches prices via yfinance
-backtest.py                   <- generic single-ticker backtest (shared)
+backtest.py                   <- single-ticker backtest (shared)
 portfolio.py                  <- equal-weight combiner (shared)
-metrics.py                    <- CAGR / vol / Sharpe / drawdown (shared)
+metrics.py                    <- CAGR / volatility / Sharpe / drawdown (shared)
 ui_common.py                  <- shared metrics table + equity curve rendering
 signals_ma.py                 <- MA crossover signal
-signals_rsi.py                <- RSI signal (+ the RSI calculation itself)
+signals_rsi.py                <- RSI signal (and the RSI calculation itself)
 signals_bbands.py             <- Bollinger Bands signal
 momentum.py                   <- rotation logic (ranking, rebalancing, weights)
 ```
 
-The three signal-based strategies (MA, RSI, Bollinger) all share the
-same `backtest.py` and `portfolio.py` -- each one just needs to
-produce a `position` column (long/flat), and the backtest math is
-identical regardless of which indicator produced it. The momentum
-rotation strategy is structured differently on purpose: it doesn't
-trade each ticker independently, so it has its own module.
+The MA, RSI and Bollinger strategies all follow the same pattern. Each signal file turns prices into a `position` column (0 = out, 1 = in), and the shared `backtest.py` and `portfolio.py` do the rest. Adding a fifth strategy of this kind mostly means writing one new signal file and one new page.
 
-## Streamlit navigation, if you're curious
+The rotation strategy doesn't fit that pattern. It chooses a subset of your tickers at each rebalance instead of trading every ticker every day, so it has its own module, `momentum.py`.
 
-This uses Streamlit's classic `pages/` folder convention: any `.py`
-file in `pages/` automatically becomes a page in the left sidebar,
-ordered by the leading number in its filename. `st.page_link(...)` on
-the welcome page then links each card straight to its page. (Streamlit
-also has a newer `st.navigation`/`st.Page` API, but it requires
-`page_link` calls to reference the actual `Page` objects rather than
-plain file paths -- the `pages/` folder approach used here is simpler
-for a project this size.)
+For navigation, the app uses Streamlit's `pages/` folder convention: any `.py` file in that folder becomes a sidebar page, ordered by the number at the start of its filename, and the welcome cards link to them with `st.page_link`.
 
-## Ideas for extending this further
+## Good to know before you trust a number
 
-- Add a fifth "Compare all four" page that overlays every strategy's
-  equity curve on one chart.
-- Let the momentum rotation strategy pick from a larger universe
-  (e.g. all S&P 500 sector ETFs) instead of individual stocks.
-- Account for transaction costs and slippage -- all four strategies
-  currently assume free, instant trades.
-- Deploy it on [Streamlit Community Cloud](https://streamlit.io/cloud)
-  so you have a live link to share, not just code.
+- **No lookahead.** A signal that fires today is traded tomorrow, so the backtest never acts on information it wouldn't have had yet.
+- **No trading costs.** Commissions, taxes and slippage are all ignored, and trades are assumed to be instant and free. Real results would be worse than what you see here, and strategies that trade often are hit hardest.
+- **Sharpe ratio uses a 0% risk-free rate.** It keeps the math simple, but it makes Sharpe look a bit better than it would against a real risk-free rate.
+- **Prices are adjusted** for splits and dividends, and come from Yahoo Finance through `yfinance`. If a ticker fails to load, check the symbol and the date range.
+- **A backtest is history, not a forecast.** Results depend heavily on which stocks and which dates you choose, so try a few before drawing conclusions.
 
-## Note
+This is an educational project, not investment advice.
 
-This is an educational backtesting project, not investment advice. It
-doesn't account for trading costs, taxes, or slippage, so real-world
-results would be worse than what's shown here.
+## Ideas if you want to extend it
+
+- Add a fifth page that overlays all four strategies' equity curves on one chart.
+- Let the rotation strategy pick from a bigger universe, such as the S&P 500 sector ETFs, instead of individual stocks.
+- Add transaction costs and slippage to the backtest.
